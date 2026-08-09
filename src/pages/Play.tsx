@@ -6,20 +6,29 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { WeightStepper } from "@/components/WeightStepper";
 import { Wheel, type WheelSlot } from "@/components/Wheel";
 import { listGames } from "@/lib/repo";
+import { JERRY_GAMES } from "@/data/jerryCollection";
 import { defaultWeightFor, type AllowedWeight } from "@/lib/weight";
 import type { Game } from "@/lib/types";
 
-type Step = "filter" | "select" | "spin" | "result";
+type Step = "source" | "filter" | "select" | "spin" | "result";
+type Source = "jerry" | "mine";
+
+const STEPS: Step[] = ["source", "filter", "select", "spin", "result"];
 
 export function Play() {
-  const allGames = useLiveQuery(() => listGames(), []);
-  const [step, setStep] = useState<Step>("filter");
+  const myGames = useLiveQuery(() => listGames(), []);
+  const [step, setStep] = useState<Step>("source");
+  const [source, setSource] = useState<Source | null>(null);
   const [players, setPlayers] = useState(4);
   const [time, setTime] = useState(60);
   const [slots, setSlots] = useState<Map<number, AllowedWeight>>(new Map());
   const [winner, setWinner] = useState<Game | null>(null);
 
-  const candidates: Game[] = (allGames ?? []).filter((g) => {
+  // The wheel draws from one source at a time — the family showcase (fixed) or
+  // the visitor's own collection (IndexedDB) — chosen on the first step.
+  const games: Game[] = source === "jerry" ? JERRY_GAMES : myGames ?? [];
+
+  const candidates: Game[] = games.filter((g) => {
     const minOk = g.min_players == null || g.min_players <= players;
     const maxOk = g.max_players == null || g.max_players >= players;
     const timeOk = g.playing_time == null || g.playing_time <= time;
@@ -28,15 +37,22 @@ export function Play() {
 
   const wheelSlots: WheelSlot[] = Array.from(slots.entries())
     .map(([id, weight]) => {
-      const game = (allGames ?? []).find((g) => g.id === id);
+      const game = games.find((g) => g.id === id);
       return game ? { game, weight } : null;
     })
     .filter((x): x is WheelSlot => x !== null);
 
+  function pickSource(s: Source) {
+    setSource(s);
+    setSlots(new Map());
+    setStep("filter");
+  }
+
   function reset() {
     setSlots(new Map());
     setWinner(null);
-    setStep("filter");
+    setSource(null);
+    setStep("source");
   }
 
   function handleWinner(g: Game) {
@@ -53,16 +69,26 @@ export function Play() {
       </p>
       <PageHeader
         title={
-          step === "filter"
-            ? "Set conditions"
-            : step === "select"
-              ? "Pick candidates"
-              : step === "spin"
-                ? "Wheel of fate"
-                : "And the winner is…"
+          step === "source"
+            ? "Whose games?"
+            : step === "filter"
+              ? "Set conditions"
+              : step === "select"
+                ? "Pick candidates"
+                : step === "spin"
+                  ? "Wheel of fate"
+                  : "And the winner is…"
         }
-        subtitle={`Step ${["filter", "select", "spin", "result"].indexOf(step) + 1} / 4`}
+        subtitle={`Step ${STEPS.indexOf(step) + 1} / ${STEPS.length}`}
       />
+
+      {step === "source" && (
+        <SourceView
+          jerryCount={JERRY_GAMES.length}
+          myCount={myGames?.length ?? 0}
+          onPick={pickSource}
+        />
+      )}
 
       {step === "filter" && (
         <FilterView
@@ -70,6 +96,7 @@ export function Play() {
           time={time}
           onPlayers={setPlayers}
           onTime={setTime}
+          onBack={() => setStep("source")}
           onNext={() => setStep("select")}
         />
       )}
@@ -111,17 +138,72 @@ export function Play() {
   );
 }
 
+function SourceView({
+  jerryCount,
+  myCount,
+  onPick,
+}: {
+  jerryCount: number;
+  myCount: number;
+  onPick: (s: Source) => void;
+}) {
+  return (
+    <section className="max-w-md mx-auto flex flex-col gap-4">
+      <p className="text-cocoa/70 text-center">
+        Which shelf should the wheel pick from?
+      </p>
+      <button
+        type="button"
+        onClick={() => onPick("jerry")}
+        className="card-sticker p-6 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform"
+      >
+        <span className="text-4xl" aria-hidden>
+          🏡
+        </span>
+        <span className="flex-1">
+          <span className="block font-extrabold text-lg">Jerry&apos;s Collection</span>
+          <span className="block text-sm text-cocoa/60">
+            Our family&apos;s games · {jerryCount}
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onPick("mine")}
+        disabled={myCount === 0}
+        className="card-sticker p-6 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform disabled:opacity-50 disabled:hover:translate-y-0"
+      >
+        <span className="text-4xl" aria-hidden>
+          📦
+        </span>
+        <span className="flex-1">
+          <span className="block font-extrabold text-lg">My Collection</span>
+          <span className="block text-sm text-cocoa/60">
+            {myCount === 0
+              ? "Empty — add games first"
+              : `Games you added · ${myCount}`}
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </button>
+    </section>
+  );
+}
+
 function FilterView({
   players,
   time,
   onPlayers,
   onTime,
+  onBack,
   onNext,
 }: {
   players: number;
   time: number;
   onPlayers: (v: number) => void;
   onTime: (v: number) => void;
+  onBack: () => void;
   onNext: () => void;
 }) {
   return (
@@ -140,13 +222,22 @@ function FilterView({
         step={5}
         onChange={onTime}
       />
-      <button
-        type="button"
-        onClick={onNext}
-        className="btn-sticker active:btn-sticker-active bg-tangerine text-lg self-end"
-      >
-        See candidates →
-      </button>
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="btn-sticker active:btn-sticker-active bg-white"
+        >
+          <span aria-hidden>←</span> Source
+        </button>
+        <button
+          type="button"
+          onClick={onNext}
+          className="btn-sticker active:btn-sticker-active bg-tangerine text-lg"
+        >
+          See candidates →
+        </button>
+      </div>
     </section>
   );
 }

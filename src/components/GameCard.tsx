@@ -6,7 +6,15 @@ import type { Game } from "@/lib/types";
 
 // Mutations call the repo directly; the parent's useLiveQuery picks up the
 // IndexedDB changes and re-renders automatically — no callbacks needed.
-export function GameCard({ game }: { game: Game }) {
+// `readOnly` renders a plain card with no Edit/Delete — used by the fixed
+// showcase (Jerry's Collection), whose games don't live in IndexedDB.
+export function GameCard({
+  game,
+  readOnly = false,
+}: {
+  game: Game;
+  readOnly?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +40,7 @@ export function GameCard({ game }: { game: Game }) {
           className="absolute inset-0 w-full h-full"
         />
         <div className="absolute top-2 left-2 flex gap-1 z-10">
-          <StatusBadge game={game} onDismissNew={dismissNew} />
+          <StatusBadge game={game} onDismissNew={readOnly ? undefined : dismissNew} />
         </div>
       </div>
       <div className="p-3 flex flex-col gap-2 flex-1">
@@ -42,23 +50,25 @@ export function GameCard({ game }: { game: Game }) {
           <span>⏱ {game.playing_time ?? "?"}m</span>
           {game.weight != null && <span>🧠 {game.weight.toFixed(1)}</span>}
         </div>
-        <div className="flex gap-1 mt-auto flex-wrap">
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            className="text-xs btn-sticker active:btn-sticker-active px-3 py-1 bg-mint"
-          >
-            {editing ? "Close" : "Edit"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmingDelete(true)}
-            disabled={busy}
-            className="text-xs btn-sticker active:btn-sticker-active px-3 py-1 bg-berry"
-          >
-            Delete
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex gap-1 mt-auto flex-wrap">
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="text-xs btn-sticker active:btn-sticker-active px-3 py-1 bg-mint"
+            >
+              {editing ? "Close" : "Edit"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              disabled={busy}
+              className="text-xs btn-sticker active:btn-sticker-active px-3 py-1 bg-berry"
+            >
+              Delete
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Edit happens in an overlay so the collection grid never reflows /

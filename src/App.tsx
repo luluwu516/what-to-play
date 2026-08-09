@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Home } from "./pages/Home";
 import { Collection } from "./pages/Collection";
 import { CollectionAdd } from "./pages/CollectionAdd";
+import { JerryCollection } from "./pages/JerryCollection";
 import { InstallHint } from "./components/InstallHint";
 
 // The wheel pulls in framer-motion (the heaviest dependency) and is only used
@@ -18,6 +19,7 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/collection/add" element={<CollectionAdd />} />
+        <Route path="/jerry" element={<JerryCollection />} />
         <Route
           path="/play"
           element={

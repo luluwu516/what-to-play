@@ -37,6 +37,13 @@ export function Home() {
         </Link>
       </div>
 
+      <Link
+        to="/jerry"
+        className="btn-sticker active:btn-sticker-active bg-mint px-6 py-3"
+      >
+        🏡 Jerry&apos;s Collection
+      </Link>
+
       {recent && recent.length > 0 && (
         <section className="flex flex-col items-center gap-3 w-full max-w-2xl">
           <h2 className="font-bold text-cocoa/70">Recently added</h2>
