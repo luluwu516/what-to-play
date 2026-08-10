@@ -4,7 +4,7 @@
   <img src="public/logo.png" alt="What To Play? logo" width="120" />
 </p>
 
-> A **local-first Progressive Web App** that settles _"what should we play tonight?"_ for board-game groups. Every player curates a private collection in their own browser, and a **weighted probability wheel** makes the call. No accounts, no backend, works offline.
+> A **local-first Progressive Web App** that settles _"what should we play tonight?"_ on board-game nights. Curate a private collection in your own browser and let a **weighted probability wheel** make the call. Open **Jerry's Collection** to see the games our family already owns, so you can bring the ones we don't, and you're always welcome to book a game day and come play together. No accounts, no backend, works offline.
 
 <p align="center">
   <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" alt="Vite 8" />
@@ -56,14 +56,16 @@ The logo is mine, the one piece of this project I designed myself. It reuses the
 
 You sit down for game night and lose the first twenty minutes to the same problem: five people, forty games, no consensus. Collection trackers, BoardGameGeek included, catalog games without choosing one for you, and they ask for an account and cloud sync to hold a list that stays private and stops mattering by Sunday.
 
-**What To Play?** turns that around. Your collection stays in your browser, and the app still shares by URL, because each visitor gets an isolated library of their own. A tunable weighted wheel makes the choice, so "the app picked it" replaces twenty minutes of arguing.
+**What To Play?** turns that around. Your collection lives in your browser, and a tunable weighted wheel makes the choice, so "the app picked it" replaces twenty minutes of arguing.
+
+Later I gave it a second job. I use it the most, and showing friends our family's shelf used to mean sending a JSON file and walking them through the import. So I added **Jerry's Collection**: a fixed page anyone can open to see what we own, while their own collection stays untouched. Now a friend can scan our shelf before a game day and bring what we're missing.
 
 ---
 
 ## Key Features
 
 - **🎡 Weighted probability wheel with deterministic landing.** You give each candidate a weight (`0.5×`–`3×`), the app draws the winner from that distribution, then computes the spin to land on the slice it already chose. Separating the draw from the render keeps the visual and logical winners identical (see [Technical Deep-Dive](#technical-challenges--solutions)).
-- **📴 Offline-first PWA.** A Workbox service worker precaches the app shell and the collection lives in IndexedDB, so browse, filter, and spin all work with the network disconnected. BGG auto-fill needs the network and falls back to manual entry.
+- **📴 Offline-first PWA.** A Workbox service worker precaches the app shell and the collection lives in IndexedDB, so browse, filter, and spin all work with the network disconnected. Cover art needs the network and shows a 🎲 placeholder offline; BGG auto-fill falls back to manual entry.
 - **🔒 Privacy by architecture.** No accounts, no server database. Each browser's IndexedDB is an isolated island, so one user cannot reach another's data at all, and there is no access-control layer to misconfigure.
 - **🔌 Resilient BoardGameGeek integration.** One environment-agnostic client handles BGG's XML API, including its **HTTP 202 "request queued" async pattern**, behind a serverless proxy that hides the API token and clears CORS. The client re-ranks search results because BGG sorts by popularity instead of relevance.
 - **♻️ Portable data ownership.** JSON export routes through the native **Web Share Sheet** on mobile (AirDrop, Drive, Mail) with a download fallback. Import performs an idempotent merge and skips IDs the collection already holds.
