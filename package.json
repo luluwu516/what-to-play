@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "add-jerry": "node scripts/add-jerry-game.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.2",
