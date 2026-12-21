@@ -5,10 +5,11 @@ import type { Game, GameRecord } from "@/lib/types";
 // IndexedDB and is theirs to edit), this list is hardcoded so everyone who
 // opens the app sees the same shelf.
 //
-// To update: open your own collection, use "⬇ Export / Share" to download the
-// JSON, and paste its `games` array over GAMES below. It's a faithful copy of
-// an export, so the shapes line up exactly. `is_new` is forced off — this is a
-// curated showcase, not a feed of recent additions.
+// To add games: `npm run add-jerry -- <BGG URL or id>` (see CLAUDE.md). To
+// repair covers BGG has since replaced: `npm run add-jerry -- --check-images`.
+// Keep one game per `  { id: …` line, sorted by BGG id — the script edits this
+// file as text. `is_new` is forced off: this is a curated showcase, not a feed
+// of recent additions.
 
 const GAMES: GameRecord[] = [
   { id: 13, title: "Catan", min_players: 3, max_players: 4, playing_time: 120, weight: 2.2821, status: "normal", new_dismissed: 1, created_at: "2026-05-30T04:16:52.657Z",
@@ -34,7 +35,7 @@ const GAMES: GameRecord[] = [
   { id: 3955, title: "BANG!", min_players: 4, max_players: 7, playing_time: 40, weight: 1.6332, status: "normal", new_dismissed: 1, created_at: "2026-05-30T16:49:53.324Z",
     image_url: "https://cf.geekdo-images.com/_04xA-d-rfygm0c49HE4vA__original/img/el-4Ilu9DeYunRT3r4TVP8Vy3uk=/0x0/filters:format(jpeg)/pic1170986.jpg" },
   { id: 11929, title: "Go-Moku", min_players: 2, max_players: 2, playing_time: 5, weight: 1.8472, status: "normal", new_dismissed: 1, created_at: "2026-05-31T03:36:27.658Z",
-    image_url: "https://cf.geekdo-images.com/G_rNxqwAe3frIKeR2lwo_A__original/img/cZT1DmgaTqDDu_QEgxBAv4u2rT4=/0x0/filters:format(jpeg)/pic7616675.jpg" },
+    image_url: "https://cf.geekdo-images.com/K47kvkq9JNL8uiGOQ8vxwA__original/img/DsKAUiClyZ-ejP4j2Myxh0eX1Z0=/0x0/filters:format(jpeg)/pic6299624.jpg" },
   { id: 11971, title: "Cockroach Poker", min_players: 2, max_players: 6, playing_time: 20, weight: 1.0967, status: "normal", new_dismissed: 1, created_at: "2026-05-30T16:39:02.152Z",
     image_url: "https://cf.geekdo-images.com/lHadyVLPUQfNz_qV6MMp_Q__original/img/qN8xusrxWyTJfgq1gTUWrdE4B2I=/0x0/filters:format(jpeg)/pic3218988.jpg" },
   { id: 20030, title: "6 nimmt! Plus", min_players: 2, max_players: 7, playing_time: 45, weight: 1.2769, status: "normal", new_dismissed: 1, created_at: "2026-05-30T16:47:07.553Z",

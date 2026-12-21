@@ -42,7 +42,9 @@ npm run add-jerry -- <BGG URL or id> [more…] [--dry-run]
 - It reads `BGG_API_TOKEN` from `.env.local` and fetches through `bgg-core.ts`.
 - It inserts entries in BGG-id order, with `status: "normal"`, `new_dismissed: 1` and `created_at` set to now.
 - It skips duplicates, bad inputs and BGG failures, and still adds the rest.
+- `npm run add-jerry -- --check-images` finds covers that no longer load and swaps in BGG's current URL.
 - It only edits the file. It never commits.
+- It edits the file as text: keep one game per `  { id: …` line. If the layout changes, it stops instead of guessing.
 - It needs Node ≥ 22.18, because it imports `.ts` directly.
 
 ## Gotchas

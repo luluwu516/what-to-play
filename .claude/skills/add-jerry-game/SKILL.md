@@ -1,6 +1,6 @@
 ---
 name: add-jerry-game
-description: Add board games to Jerry's Collection (src/data/jerryCollection.ts) from BoardGameGeek. Use when the user asks to add, put or include one or more games in Jerry's Collection / jerryCollection.ts, usually giving BGG URLs, BGG ids or game names.
+description: Add board games to Jerry's Collection (src/data/jerryCollection.ts) from BoardGameGeek, or repair its broken cover images. Use when the user asks to add, put or include one or more games in Jerry's Collection / jerryCollection.ts (usually giving BGG URLs, ids or names), or says a Jerry cover is missing or shows 🎲.
 ---
 
 # Add games to Jerry's Collection
@@ -23,7 +23,18 @@ description: Add board games to Jerry's Collection (src/data/jerryCollection.ts)
    - A non-zero exit only means something was skipped; the other games were still written.
 4. **Don't commit or push.** The user reviews the diff first and decides. Offer to commit.
 
+## Broken covers
+
+BGG replaces covers now and then, and the old URL starts to 404 (the card shows 🎲). Run:
+
+```bash
+npm run add-jerry -- --check-images
+```
+
+It loads every cover, asks BGG for the current one where a cover fails, and swaps the URL in. Report each line the same way. Don't commit; offer to.
+
 ## If it fails
 
 - `BGG_API_TOKEN is not set`: the token belongs in `.env.local`. Never ask the user to paste it into chat.
 - An import or syntax error about `.ts` means Node is older than 22.18. Tell the user to upgrade Node.
+- `…only N lines start with "  { id: N,"`: the data file was reformatted. Each game must stay on its own `  { id: …` line; restore that layout before running again.
