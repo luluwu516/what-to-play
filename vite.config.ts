@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
-import { searchGames, fetchGameDetail } from "./src/lib/bgg-core";
+import { handleBgg } from "./src/lib/bgg-core";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -16,39 +16,15 @@ export default defineConfig(({ mode }) => {
   const bggDevProxy = {
     name: "bgg-dev-proxy",
     configureServer(server: { middlewares: Connect.Server }) {
-      const respond = (
-        res: import("node:http").ServerResponse,
-        status: number,
-        body: unknown,
-      ) => {
-        res.statusCode = status;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify(body));
-      };
-
-      server.middlewares.use("/api/bgg/search", async (req, res) => {
-        if (!token) return respond(res, 500, { error: "BGG_API_TOKEN not set in .env.local" });
-        try {
-          const url = new URL(req.url ?? "", "http://x");
-          const hits = await searchGames(url.searchParams.get("q") ?? "", token);
-          respond(res, 200, { hits });
-        } catch (e) {
-          respond(res, 500, { error: (e as Error).message });
-        }
-      });
-
-      server.middlewares.use("/api/bgg/thing", async (req, res) => {
-        if (!token) return respond(res, 500, { error: "BGG_API_TOKEN not set in .env.local" });
-        try {
-          const url = new URL(req.url ?? "", "http://x");
-          const id = Number(url.searchParams.get("id"));
-          if (!Number.isFinite(id)) return respond(res, 400, { error: "id required" });
-          const detail = await fetchGameDetail(id, token);
-          respond(res, 200, { detail });
-        } catch (e) {
-          respond(res, 500, { error: (e as Error).message });
-        }
-      });
+      for (const kind of ["search", "thing"] as const) {
+        server.middlewares.use(`/api/bgg/${kind}`, async (req, res) => {
+          const params = new URL(req.url ?? "", "http://x").searchParams;
+          const { status, body } = await handleBgg(kind, params, token);
+          res.statusCode = status;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(body));
+        });
+      }
     },
   };
 

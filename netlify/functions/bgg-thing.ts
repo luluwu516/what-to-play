@@ -1,26 +1,18 @@
-import { fetchGameDetail } from "../../src/lib/bgg-core";
-import { isSameOrigin, forbidden, isValidBggId } from "../shared/guard";
+// Netlify Function (v2): proxies BGG thing so the browser doesn't need to
+// handle CORS or hold the API token. The logic lives in bgg-core's handleBgg,
+// shared with the Vite dev server.
+
+import { handleBgg } from "../../src/lib/bgg-core";
+import { isSameOrigin, forbidden } from "../shared/guard";
 
 export default async (req: Request): Promise<Response> => {
   if (!isSameOrigin(req)) return forbidden();
-  const token = process.env.BGG_API_TOKEN;
-  if (!token) {
-    return Response.json(
-      { error: "BGG_API_TOKEN is not configured on the server" },
-      { status: 500 },
-    );
-  }
-  const url = new URL(req.url);
-  const id = Number(url.searchParams.get("id"));
-  if (!isValidBggId(id)) {
-    return Response.json({ error: "valid id query param required" }, { status: 400 });
-  }
-  try {
-    const detail = await fetchGameDetail(id, token);
-    return Response.json({ detail });
-  } catch (e) {
-    return Response.json({ error: (e as Error).message }, { status: 500 });
-  }
+  const { status, body } = await handleBgg(
+    "thing",
+    new URL(req.url).searchParams,
+    process.env.BGG_API_TOKEN,
+  );
+  return Response.json(body, { status });
 };
 
 export const config = { path: "/api/bgg/thing" };

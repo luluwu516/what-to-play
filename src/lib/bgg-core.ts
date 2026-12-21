@@ -69,27 +69,59 @@ export async function fetchGameDetail(
   id: number,
   token: string,
 ): Promise<BggGameDetail> {
-  const url = `${BGG}/thing?id=${id}&stats=1`;
-  const xml = await fetchXml(url, token);
-  const json = parser.parse(xml);
-  const it = json?.items?.item?.[0];
+  const xml = await fetchXml(`${BGG}/thing?id=${id}&stats=1`, token);
+  return parseThing(xml, id);
+}
+
+export function parseThing(xml: string, id: number): BggGameDetail {
+  const it: BggItem | undefined = parser.parse(xml)?.items?.item?.[0];
   if (!it) throw new Error(`BGG returned no item for id=${id}`);
-  const weightRaw = it?.statistics?.ratings?.averageweight?.["@_value"];
   return {
     id,
     title: pickPrimaryName(it.name) ?? "(unknown)",
     image_url: typeof it.image === "string" ? it.image : null,
-    min_players: it.minplayers?.["@_value"]
-      ? Number(it.minplayers["@_value"])
-      : null,
-    max_players: it.maxplayers?.["@_value"]
-      ? Number(it.maxplayers["@_value"])
-      : null,
-    playing_time: it.playingtime?.["@_value"]
-      ? Number(it.playingtime["@_value"])
-      : null,
-    weight: weightRaw ? Number(weightRaw) : null,
+    min_players: positive(it.minplayers),
+    max_players: positive(it.maxplayers),
+    playing_time: positive(it.playingtime),
+    weight: positive(it.statistics?.ratings?.averageweight),
   };
+}
+
+// ---- shared request handling (Netlify functions + Vite dev middleware) ----
+
+// BGG search terms are short; anything longer is almost certainly abuse/noise.
+export const MAX_QUERY_LEN = 100;
+
+// BGG thing ids are positive integers well under this ceiling; bound them so a
+// malformed/huge id never gets forwarded upstream.
+export function isValidBggId(id: number): boolean {
+  return Number.isInteger(id) && id > 0 && id <= 10_000_000;
+}
+
+// One place that validates input, calls BGG and shapes the JSON reply, so the
+// deployed functions and the local dev server can't drift apart.
+export async function handleBgg(
+  kind: "search" | "thing",
+  params: URLSearchParams,
+  token: string | undefined,
+): Promise<{ status: number; body: unknown }> {
+  if (!token) {
+    return { status: 500, body: { error: "BGG_API_TOKEN is not configured on the server" } };
+  }
+  try {
+    if (kind === "search") {
+      const q = params.get("q") ?? "";
+      if (q.length > MAX_QUERY_LEN) return { status: 400, body: { error: "query too long" } };
+      return { status: 200, body: { hits: await searchGames(q, token) } };
+    }
+    const id = Number(params.get("id"));
+    if (!isValidBggId(id)) {
+      return { status: 400, body: { error: "valid id query param required" } };
+    }
+    return { status: 200, body: { detail: await fetchGameDetail(id, token) } };
+  } catch (e) {
+    return { status: 500, body: { error: (e as Error).message } };
+  }
 }
 
 // ---- helpers / minimal types ----
@@ -106,6 +138,13 @@ type BggItem = {
   playingtime?: BggValue;
   statistics?: { ratings?: { averageweight?: BggValue } };
 };
+
+// BGG writes "0" for unknown players, time and weight (e.g. a game nobody has
+// rated yet), so anything not above zero means "no data".
+function positive(v: BggValue | undefined): number | null {
+  const n = Number(v?.["@_value"]);
+  return n > 0 ? n : null;
+}
 
 function pickPrimaryName(names: BggNameEntry[] | undefined): string | null {
   if (!names || names.length === 0) return null;

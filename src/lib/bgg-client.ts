@@ -7,7 +7,10 @@ export type { BggSearchHit, BggGameDetail };
 
 export async function searchBGG(q: string): Promise<BggSearchHit[]> {
   const res = await fetch(`/api/bgg/search?q=${encodeURIComponent(q)}`);
-  if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw new Error(j.error ?? `Search failed: ${res.status}`);
+  }
   const j = await res.json();
   return j.hits as BggSearchHit[];
 }

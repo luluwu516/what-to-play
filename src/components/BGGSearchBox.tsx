@@ -14,17 +14,22 @@ export function BGGSearchBox({
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function runSearch() {
     const term = q.trim();
     if (!term || loading) return;
     setLoading(true);
     setSearched(true);
+    setFailed(false);
     try {
       const results = await searchBGG(term);
       setHits(results);
     } catch {
+      // Offline, BGG down or proxy misconfigured: say so, rather than
+      // pretending BGG has no such game.
       setHits([]);
+      setFailed(true);
     } finally {
       setLoading(false);
       setOpen(true);
@@ -36,6 +41,7 @@ export function BGGSearchBox({
     setHits([]);
     setOpen(false);
     setSearched(false);
+    setFailed(false);
   }
 
   return (
@@ -84,7 +90,11 @@ export function BGGSearchBox({
       )}
 
       {open && !loading && searched && hits.length === 0 && (
-        <p className="mt-2 text-sm text-cocoa/60">No matches on BoardGameGeek.</p>
+        <p className="mt-2 text-sm text-cocoa/60" role="status">
+          {failed
+            ? "Couldn't reach BoardGameGeek — fill in the details by hand below."
+            : "No matches on BoardGameGeek."}
+        </p>
       )}
     </div>
   );

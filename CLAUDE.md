@@ -19,11 +19,12 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, test and bu
 - **The record shape lives in [src/lib/types.ts](src/lib/types.ts).** `GameRecord` is what IndexedDB stores. `Game` adds `is_new`, which is computed on read and never stored.
   - `id` > 0 is a BGG id. `id` < 0 is a manual entry, minted as the next negative number.
   - `new_dismissed` is `0 | 1`, not a boolean, to stay compatible with v1 exports.
-- **BGG logic is written once.** [src/lib/bgg-core.ts](src/lib/bgg-core.ts) holds fetch, XML parsing, 202-retry and ranking. It must not read `process.env`: the token is passed in. Two thin adapters call it:
-  - prod: [netlify/functions/](netlify/functions/) (guarded by [netlify/shared/guard.ts](netlify/shared/guard.ts))
+- **BGG logic is written once.** [src/lib/bgg-core.ts](src/lib/bgg-core.ts) holds fetch, XML parsing, 202-retry, ranking and request handling (`handleBgg`: input bounds and JSON replies). It must not read `process.env`: the token is passed in. Two thin adapters call `handleBgg`:
+  - prod: [netlify/functions/](netlify/functions/), which first apply the same-origin check in [netlify/shared/guard.ts](netlify/shared/guard.ts)
   - dev: the `bgg-dev-proxy` middleware in [vite.config.ts](vite.config.ts)
 
   The browser only calls `/api/bgg/*` through [src/lib/bgg-client.ts](src/lib/bgg-client.ts).
+- BGG writes `0` for unknown players, time or weight. The parser turns those into `null`, never `0`.
 - **Wheel:** [src/lib/wheel.ts](src/lib/wheel.ts) expands weights into slices as a pure function. The winner is drawn first, and the spin is then computed to land on it. Never derive the winner from the final rotation.
 - **Routes** are in [src/App.tsx](src/App.tsx). `/play` is lazy-loaded so that framer-motion stays out of the other pages' bundles.
 - Imports can use the `@/` alias for `src/`.

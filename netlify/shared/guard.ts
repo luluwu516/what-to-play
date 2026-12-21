@@ -24,12 +24,3 @@ export function isSameOrigin(req: Request): boolean {
 
 export const forbidden = () =>
   Response.json({ error: "forbidden" }, { status: 403 });
-
-// BGG search terms are short; anything longer is almost certainly abuse/noise.
-export const MAX_QUERY_LEN = 100;
-
-// BGG thing ids are positive integers well under this ceiling; bound them so a
-// malformed/huge id never gets forwarded upstream.
-export function isValidBggId(id: number): boolean {
-  return Number.isInteger(id) && id > 0 && id <= 10_000_000;
-}

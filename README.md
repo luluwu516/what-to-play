@@ -175,7 +175,7 @@ Build command, publish directory, and SPA fallback are already declared in [`net
 
 - **Single source of truth across runtimes.** All fetch, XML-parse, and relevance-ranking logic sits in a **pure, `process.env`-free module** ([`bgg-core.ts`](src/lib/bgg-core.ts)). The Netlify Function and the Vite dev middleware are thin adapters over it, so `/api/bgg/*` behaves the same in both environments and dev/prod drift cannot happen by design.
 - **202-aware resilience.** The fetch layer detects `202`, backs off, and retries up to a bounded ceiling, which converts BGG's queue-and-poll contract into a `Promise` the UI can `await`. It re-ranks results afterward, because BGG returns them by internal popularity rather than string relevance.
-- **Cheap, correct abuse deterrence.** Instead of reaching for heavyweight auth on a hobby app, I gate the endpoint with **Fetch Metadata** (`Sec-Fetch-Site`, which scripts cannot forge) plus an `Origin`/`Referer` fallback, and I bound the inputs (`q` length, numeric `id` range) so malformed or oversized requests never reach BGG. That stops the realistic threat, drive-by reuse and casual scraping, in a few lines and with no added latency ([`netlify/shared/guard.ts`](netlify/shared/guard.ts)).
+- **Cheap, correct abuse deterrence.** Instead of reaching for heavyweight auth on a hobby app, I gate the endpoint with **Fetch Metadata** (`Sec-Fetch-Site`, which scripts cannot forge) plus an `Origin`/`Referer` fallback, and I bound the inputs (`q` length, numeric `id` range) so malformed or oversized requests never reach BGG. That stops the realistic threat, drive-by reuse and casual scraping, in a few lines and with no added latency ([`netlify/shared/guard.ts`](netlify/shared/guard.ts) for the origin check, `handleBgg` in [`bgg-core.ts`](src/lib/bgg-core.ts) for the input bounds, so the dev server enforces them too).
 
 ---
 
@@ -217,7 +217,7 @@ src/
   App.tsx          # Routes (Play lazy-loaded to split framer-motion)
 netlify/
   functions/       # bgg-search.ts, bgg-thing.ts  (Web-standard handlers)
-  shared/guard.ts  # Same-origin + input-bounds proxy hardening
+  shared/guard.ts  # Same-origin check for the public proxy
 vite.config.ts     # PWA config + BGG proxy mounted as dev middleware
 ```
 

@@ -85,7 +85,7 @@ const GAMES: GameRecord[] = [
     image_url: "https://cf.geekdo-images.com/rAQ3hIXoH6xDcj41v9iqCg__original/img/7oKwNUYakx3-vHUBLHWVuFNKfl4=/0x0/filters:format(jpeg)/pic5164305.jpg" },
   { id: 195043, title: "Welcome Back to the Dungeon", min_players: 2, max_players: 4, playing_time: 30, weight: 1.3056, status: "normal", new_dismissed: 1, created_at: "2026-05-30T16:38:11.704Z",
     image_url: "https://cf.geekdo-images.com/Tu5hFjeX1-5EwnwjdNTaHg__original/img/V0R6BWwAtKsGrfLHDIhsN0claJY=/0x0/filters:format(jpeg)/pic3060124.jpg" },
-  { id: 201027, title: "Saboteur: Selfish Dwarf", min_players: 3, max_players: 10, playing_time: 0, weight: 2, status: "normal", new_dismissed: 1, created_at: "2026-05-30T17:06:06.324Z",
+  { id: 201027, title: "Saboteur: Selfish Dwarf", min_players: 3, max_players: 10, playing_time: null, weight: 2, status: "normal", new_dismissed: 1, created_at: "2026-05-30T17:06:06.324Z",
     image_url: "https://cf.geekdo-images.com/mpmmXD6McaK15ZtxSZGBlw__original/img/mM43jMQlqFNF35cxa3-meUxJZYk=/0x0/filters:format(jpeg)/pic3039931.jpg" },
   { id: 218722, title: "5 Second Rule: Uncensored", min_players: 3, max_players: 99, playing_time: 45, weight: 1.25, status: "normal", new_dismissed: 1, created_at: "2026-05-31T03:31:34.597Z",
     image_url: "https://cf.geekdo-images.com/0udzFp8USaN6d9Wtcz7wLA__original/img/HIqtYP9iGBt4DQiohhU0CvscrW4=/0x0/filters:format(jpeg)/pic7476835.jpg" },
