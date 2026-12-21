@@ -9,8 +9,10 @@ export function GameCover({
   alt: string;
   className?: string;
 }) {
-  const [errored, setErrored] = useState(false);
-  if (!src || errored) {
+  // Remember which URL failed, not just "something failed", so a new src
+  // (e.g. a corrected URL in the add form) gets its own chance to load.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) {
     return (
       <div
         className={`flex items-center justify-center bg-cream text-cocoa/40 text-3xl ${className}`}
@@ -25,7 +27,7 @@ export function GameCover({
       alt={alt}
       loading="lazy"
       decoding="async"
-      onError={() => setErrored(true)}
+      onError={() => setFailedSrc(src)}
       className={`block object-cover object-center select-none ${className}`}
     />
   );

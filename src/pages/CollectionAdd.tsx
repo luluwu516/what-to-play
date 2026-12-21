@@ -5,6 +5,7 @@ import { GameCover } from "@/components/GameCover";
 import { PageHeader } from "@/components/PageHeader";
 import { fetchBGGDetail, type BggSearchHit } from "@/lib/bgg-client";
 import { addGame } from "@/lib/repo";
+import { parseGameFields } from "@/lib/game-fields";
 
 type FormState = {
   bggId: number | null;
@@ -43,7 +44,7 @@ export function CollectionAdd() {
       const d = await fetchBGGDetail(hit.id);
       setForm({
         bggId: d.id,
-        title: d.title ?? "",
+        title: d.title,
         imageUrl: d.image_url ?? "",
         minPlayers: d.min_players != null ? String(d.min_players) : "",
         maxPlayers: d.max_players != null ? String(d.max_players) : "",
@@ -66,6 +67,11 @@ export function CollectionAdd() {
       setError("Title is required");
       return;
     }
+    const parsed = parseGameFields(form);
+    if ("error" in parsed) {
+      setError(parsed.error);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -73,10 +79,7 @@ export function CollectionAdd() {
         id: form.bggId ?? undefined,
         title: form.title.trim(),
         image_url: form.imageUrl.trim() || null,
-        min_players: form.minPlayers ? Number(form.minPlayers) : null,
-        max_players: form.maxPlayers ? Number(form.maxPlayers) : null,
-        playing_time: form.playingTime ? Number(form.playingTime) : null,
-        weight: form.weight ? Number(form.weight) : null,
+        ...parsed.values,
       });
       navigate("/collection");
     } catch (e) {
@@ -97,7 +100,7 @@ export function CollectionAdd() {
 
       <BGGSearchBox onPick={pickFromBGG} />
       {fetching && (
-        <p className="text-center mt-4 text-cocoa/60">
+        <p className="text-center mt-4 text-cocoa/60" role="status">
           Fetching details from BGG…
         </p>
       )}
@@ -183,7 +186,11 @@ export function CollectionAdd() {
             ✨ Linked to BGG #{form.bggId}. Edit any field to override.
           </p>
         )}
-        {error && <p className="text-berry font-bold">{error}</p>}
+        {error && (
+          <p className="text-berry font-bold" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="flex gap-3 flex-wrap">
           <button

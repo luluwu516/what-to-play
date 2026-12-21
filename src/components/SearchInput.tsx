@@ -26,6 +26,9 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
+          // Enter/Escape while an IME (e.g. Zhuyin, Pinyin) is composing pick
+          // or cancel a candidate; they aren't meant for the search box.
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter" && onSubmit) onSubmit();
           if (e.key === "Escape" && value) clear();
         }}
