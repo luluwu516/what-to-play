@@ -37,7 +37,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, test and bu
 
 [src/data/jerryCollection.ts](src/data/jerryCollection.ts) is a hardcoded, read-only showcase of the family's shelf. It is separate from the visitor's own IndexedDB collection.
 
-To add games, use the script (the `add-jerry-game` skill wraps it):
+To add games, use the script:
 
 ```bash
 npm run add-jerry -- <BGG URL or id> [more…] [--dry-run]
