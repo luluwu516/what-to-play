@@ -20,8 +20,6 @@ export function CollectionView({
   title,
   games,
   readOnly = false,
-  backTo,
-  backLabel,
   toolbar,
   status,
   intro,
@@ -30,8 +28,6 @@ export function CollectionView({
   title: string;
   games: Game[] | undefined;
   readOnly?: boolean;
-  backTo?: string;
-  backLabel?: string;
   toolbar?: ReactNode;
   status?: ReactNode;
   intro?: ReactNode;
@@ -46,6 +42,11 @@ export function CollectionView({
   const [sort, setSort] = useState<SortKey>("name");
   const [dir, setDir] = useState<SortDir>("asc");
 
+  // "New only" exists only while some game is new: Jerry's list never is, and
+  // after the last NEW tag is dismissed a still-on toggle would hide everything.
+  const anyNew = games?.some((g) => g.is_new) ?? false;
+  const newOnlyOn = newOnly && anyNew;
+
   const visible = useMemo(() => {
     if (!games) return undefined;
     const q = query.trim().toLowerCase();
@@ -54,14 +55,14 @@ export function CollectionView({
     const w = maxWeight ? Number(maxWeight) : null;
     const list = games.filter((g) => {
       if (q && !g.title.toLowerCase().includes(q)) return false;
-      if (newOnly && !g.is_new) return false;
+      if (newOnlyOn && !g.is_new) return false;
       if (p != null && !fitsPlayers(g, p)) return false;
       if (t != null && !fitsTime(g, t)) return false;
       if (w != null && g.weight != null && g.weight > w) return false;
       return true;
     });
     return sortGames(list, sort, dir);
-  }, [games, query, players, maxTime, maxWeight, newOnly, sort, dir]);
+  }, [games, query, players, maxTime, maxWeight, newOnlyOn, sort, dir]);
 
   // Placeholder hints that reflect the actual range present in the collection,
   // e.g. players "2–10", so the user knows what values are meaningful to type.
@@ -87,7 +88,7 @@ export function CollectionView({
     players !== "" ||
     maxTime !== "" ||
     maxWeight !== "" ||
-    newOnly;
+    newOnlyOn;
 
   function clearFilters() {
     setQuery("");
@@ -105,12 +106,7 @@ export function CollectionView({
 
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8">
-      <PageHeader
-        title={title}
-        subtitle={games ? subtitle : ""}
-        backTo={backTo}
-        backLabel={backLabel}
-      />
+      <PageHeader title={title} subtitle={games ? subtitle : ""} />
 
       {intro}
       {toolbar}
@@ -122,6 +118,7 @@ export function CollectionView({
           value={query}
           onChange={setQuery}
           placeholder="🔍 Search games"
+          ariaLabel="Search games"
           className="flex-1"
           inputClassName="px-4 py-2 rounded-2xl border-2 border-cocoa bg-white focus:outline-none focus:ring-4 focus:ring-lavender/50"
         />
@@ -129,8 +126,10 @@ export function CollectionView({
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
+            aria-expanded={showFilters}
+            aria-controls="collection-filters"
             className={`text-sm btn-sticker active:btn-sticker-active px-3 py-2 inline-flex items-center gap-1.5 ${
-              players || maxTime || maxWeight || newOnly ? "bg-lavender" : "bg-white"
+              players || maxTime || maxWeight || newOnlyOn ? "bg-lavender" : "bg-white"
             }`}
           >
             <FunnelIcon /> Filters
@@ -161,7 +160,7 @@ export function CollectionView({
 
       {/* Advanced filters: same dimensions as the wheel — players & time */}
       {showFilters && (
-        <div className="card-sticker p-4 mb-4 flex flex-wrap items-end gap-4">
+        <div id="collection-filters" className="card-sticker p-4 mb-4 flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-bold">👥 Players</span>
             <input
@@ -200,16 +199,18 @@ export function CollectionView({
               autoComplete="off"
             />
           </label>
-          <button
-            type="button"
-            onClick={() => setNewOnly((v) => !v)}
-            aria-pressed={newOnly}
-            className={`text-sm btn-sticker active:btn-sticker-active px-3 py-2 ${
-              newOnly ? "bg-mint" : "bg-white"
-            }`}
-          >
-            ✨ New only
-          </button>
+          {anyNew && (
+            <button
+              type="button"
+              onClick={() => setNewOnly((v) => !v)}
+              aria-pressed={newOnlyOn}
+              className={`text-sm btn-sticker active:btn-sticker-active px-3 py-2 ${
+                newOnlyOn ? "bg-mint" : "bg-white"
+              }`}
+            >
+              ✨ New only
+            </button>
+          )}
           {filtersActive && (
             <button
               type="button"
@@ -221,6 +222,12 @@ export function CollectionView({
           )}
         </div>
       )}
+
+      {/* Always present so screen readers announce each new count as the
+          user searches or filters ("3 of 50 games"). */}
+      <p className="sr-only" role="status">
+        {visible && filtersActive ? subtitle : ""}
+      </p>
 
       {!visible ? (
         <p className="text-center text-cocoa/60">Loading…</p>
