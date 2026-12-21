@@ -1,17 +1,16 @@
 import { motion, useAnimationControls } from "framer-motion";
 import { useMemo, useState } from "react";
 import type { Game } from "@/lib/types";
-import { expandSlots, type Slice, type WheelSlot } from "@/lib/wheel";
+import {
+  arcPath,
+  expandSlots,
+  spinTarget,
+  SLICE_COLORS,
+  type Slice,
+  type WheelSlot,
+} from "@/lib/wheel";
 
 export type { WheelSlot };
-
-const SLICE_COLORS = [
-  "#FFB6C1", // berry
-  "#B9F3DC", // mint
-  "#C5B9FF", // lavender
-  "#FFAA77", // tangerine
-  "#FFF4D6", // cream
-];
 
 const SIZE = 420;
 const RADIUS = SIZE / 2 - 8;
@@ -39,15 +38,8 @@ export function Wheel({
     const winnerIndex = Math.floor(Math.random() * expanded.length);
     const winner = expanded[winnerIndex].game;
     const jitter = (Math.random() - 0.5) * sliceDeg * 0.6;
-    const centerDeg = (winnerIndex + 0.5) * sliceDeg + jitter;
-    const spinCount = 5 + Math.floor(Math.random() * 4);
-
-    const current = angle;
-    const currentMod = ((current % 360) + 360) % 360;
-    const targetMod = ((-centerDeg) % 360 + 360) % 360;
-    let delta = targetMod - currentMod;
-    if (delta <= 0) delta += 360;
-    const next = current + 360 * spinCount + delta;
+    const turns = 5 + Math.floor(Math.random() * 4);
+    const next = spinTarget(angle, winnerIndex, sliceDeg, turns, jitter);
 
     await controls.start({
       rotate: next,
@@ -163,21 +155,4 @@ function Legend({ slots }: { slots: WheelSlot[] }) {
       </ul>
     </div>
   );
-}
-
-function arcPath(
-  cx: number,
-  cy: number,
-  r: number,
-  startDeg: number,
-  endDeg: number,
-): string {
-  const start = (startDeg * Math.PI) / 180;
-  const end = (endDeg * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(start);
-  const y1 = cy + r * Math.sin(start);
-  const x2 = cx + r * Math.cos(end);
-  const y2 = cy + r * Math.sin(end);
-  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
-  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
 }

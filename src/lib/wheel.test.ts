@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { expandSlots, type WheelSlot } from "./wheel";
+import { expandSlots, spinTarget, type WheelSlot } from "./wheel";
 import type { Game } from "./types";
 import type { AllowedWeight } from "./weight";
 
@@ -48,5 +48,33 @@ describe("expandSlots", () => {
     const slices = expandSlots([slot(42, 0.5)]);
     expect(slices[0].game.id).toBe(42);
     expect(slices[0].slotIndex).toBe(0);
+  });
+});
+
+describe("spinTarget", () => {
+  // Where the pointer (12 o'clock) lands on the unrotated wheel after rotating
+  // by `angle`, in degrees clockwise from the top.
+  const pointerAt = (angle: number) => (((-angle) % 360) + 360) % 360;
+
+  it("stops with the winning slice under the pointer", () => {
+    for (const sliceCount of [2, 3, 7, 36, 288]) {
+      const sliceDeg = 360 / sliceCount;
+      for (let winner = 0; winner < sliceCount; winner += Math.ceil(sliceCount / 5)) {
+        for (const current of [0, 123.4, -50, 7200.5]) {
+          for (const jitter of [0, sliceDeg * 0.3, -sliceDeg * 0.3]) {
+            const next = spinTarget(current, winner, sliceDeg, 5, jitter);
+            expect(Math.floor(pointerAt(next) / sliceDeg)).toBe(winner);
+          }
+        }
+      }
+    }
+  });
+
+  it("always spins forward by at least the requested turns", () => {
+    for (const current of [0, 90, 359.9, 360, -720]) {
+      const next = spinTarget(current, 0, 90, 5, 0);
+      expect(next - current).toBeGreaterThan(360 * 5);
+      expect(next - current).toBeLessThanOrEqual(360 * 6);
+    }
   });
 });

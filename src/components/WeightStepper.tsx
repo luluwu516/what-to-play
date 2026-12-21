@@ -16,6 +16,8 @@ export function WeightStepper({
             key={w}
             type="button"
             onClick={() => onChange(w)}
+            aria-pressed={active}
+            aria-label={`Weight ${w}x`}
             className={`px-2 py-1 rounded-lg border-2 border-cocoa text-xs font-bold transition
               ${active ? "bg-tangerine text-cocoa" : "bg-white text-cocoa/60 hover:bg-cream"}`}
           >

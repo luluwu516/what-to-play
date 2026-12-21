@@ -3,6 +3,7 @@ import { GameCard } from "@/components/GameCard";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import type { Game } from "@/lib/types";
+import { fitsPlayers, fitsTime } from "@/lib/filter";
 
 type SortKey = "name" | "weight" | "time";
 type SortDir = "asc" | "desc";
@@ -54,12 +55,8 @@ export function CollectionView({
     const list = games.filter((g) => {
       if (q && !g.title.toLowerCase().includes(q)) return false;
       if (newOnly && !g.is_new) return false;
-      if (p != null) {
-        const minOk = g.min_players == null || g.min_players <= p;
-        const maxOk = g.max_players == null || g.max_players >= p;
-        if (!minOk || !maxOk) return false;
-      }
-      if (t != null && g.playing_time != null && g.playing_time > t) return false;
+      if (p != null && !fitsPlayers(g, p)) return false;
+      if (t != null && !fitsTime(g, t)) return false;
       if (w != null && g.weight != null && g.weight > w) return false;
       return true;
     });

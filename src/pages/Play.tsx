@@ -8,6 +8,7 @@ import { Wheel, type WheelSlot } from "@/components/Wheel";
 import { listGames } from "@/lib/repo";
 import { JERRY_GAMES } from "@/data/jerryCollection";
 import { defaultWeightFor, type AllowedWeight } from "@/lib/weight";
+import { fitsPlayers, fitsTime } from "@/lib/filter";
 import type { Game } from "@/lib/types";
 
 type Step = "source" | "filter" | "select" | "spin" | "result";
@@ -28,16 +29,16 @@ export function Play() {
   // the visitor's own collection (IndexedDB) — chosen on the first step.
   const games: Game[] = source === "jerry" ? JERRY_GAMES : myGames ?? [];
 
-  const candidates: Game[] = games.filter((g) => {
-    const minOk = g.min_players == null || g.min_players <= players;
-    const maxOk = g.max_players == null || g.max_players >= players;
-    const timeOk = g.playing_time == null || g.playing_time <= time;
-    return minOk && maxOk && timeOk;
-  });
+  const candidates: Game[] = games.filter(
+    (g) => fitsPlayers(g, players) && fitsTime(g, time),
+  );
 
+  // Only games that still match the current filters go on the wheel. A pick
+  // made under earlier filters stays in `slots` (so it comes back if the
+  // filters are relaxed again) but is neither shown, counted nor spun.
   const wheelSlots: WheelSlot[] = Array.from(slots.entries())
     .map(([id, weight]) => {
-      const game = games.find((g) => g.id === id);
+      const game = candidates.find((g) => g.id === id);
       return game ? { game, weight } : null;
     })
     .filter((x): x is WheelSlot => x !== null);
@@ -105,6 +106,7 @@ export function Play() {
         <SelectView
           candidates={candidates}
           slots={slots}
+          selectedCount={wheelSlots.length}
           onChange={setSlots}
           onBack={() => setStep("filter")}
           onNext={() => setStep("spin")}
@@ -210,6 +212,7 @@ function FilterView({
     <section className="card-sticker p-8 max-w-md mx-auto flex flex-col gap-6">
       <NumberRow
         label="🧑‍🤝‍🧑 Players"
+        name="players"
         value={players}
         min={1}
         step={1}
@@ -217,6 +220,7 @@ function FilterView({
       />
       <NumberRow
         label="⏱ Time available (min)"
+        name="minutes"
         value={time}
         min={5}
         step={5}
@@ -244,12 +248,14 @@ function FilterView({
 
 function NumberRow({
   label,
+  name,
   value,
   min,
   step,
   onChange,
 }: {
   label: string;
+  name: string; // plain words for screen readers (label has an emoji)
   value: number;
   min: number;
   step: number;
@@ -257,22 +263,26 @@ function NumberRow({
 }) {
   return (
     <div>
-      <label className="font-bold mb-2 block">{label}</label>
+      <p className="font-bold mb-2">{label}</p>
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => onChange(Math.max(min, value - step))}
+          aria-label={`Fewer ${name}`}
           className="btn-sticker active:btn-sticker-active bg-berry w-12 h-12 p-0"
         >
-          –
+          <span aria-hidden>–</span>
         </button>
-        <div className="text-3xl font-bold w-20 text-center">{value}</div>
+        <div className="text-3xl font-bold w-20 text-center" aria-live="polite">
+          {value}
+        </div>
         <button
           type="button"
           onClick={() => onChange(value + step)}
+          aria-label={`More ${name}`}
           className="btn-sticker active:btn-sticker-active bg-mint w-12 h-12 p-0"
         >
-          +
+          <span aria-hidden>+</span>
         </button>
       </div>
     </div>
@@ -282,12 +292,14 @@ function NumberRow({
 function SelectView({
   candidates,
   slots,
+  selectedCount,
   onChange,
   onBack,
   onNext,
 }: {
   candidates: Game[];
   slots: Map<number, AllowedWeight>;
+  selectedCount: number;
   onChange: (next: Map<number, AllowedWeight>) => void;
   onBack: () => void;
   onNext: () => void;
@@ -312,8 +324,7 @@ function SelectView({
     if (next.has(game.id)) {
       next.delete(game.id);
     } else {
-      const def = defaultWeightFor(game);
-      next.set(game.id, def as AllowedWeight);
+      next.set(game.id, defaultWeightFor(game));
     }
     onChange(next);
   }
@@ -332,7 +343,7 @@ function SelectView({
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         {candidates.map((g) => {
           const selected = slots.has(g.id);
-          const weight = slots.get(g.id) ?? (defaultWeightFor(g) as AllowedWeight);
+          const weight = slots.get(g.id) ?? defaultWeightFor(g);
           return (
             // The whole card is the toggle target (not just the image). The
             // weight stepper stops propagation so tweaking it doesn't deselect.
@@ -343,6 +354,9 @@ function SelectView({
               aria-pressed={selected}
               onClick={() => toggle(g)}
               onKeyDown={(e) => {
+                // Keys pressed on the weight buttons inside bubble up here;
+                // let those buttons handle them instead of toggling the card.
+                if (e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   toggle(g);
@@ -396,11 +410,11 @@ function SelectView({
           <span aria-hidden>←</span>
           <span className="hidden sm:inline"> Filters</span>
         </button>
-        <span className="font-bold">{slots.size} selected</span>
+        <span className="font-bold">{selectedCount} selected</span>
         <button
           type="button"
           onClick={onNext}
-          disabled={slots.size < 2}
+          disabled={selectedCount < 2}
           aria-label="To the wheel"
           className="btn-sticker active:btn-sticker-active bg-tangerine disabled:opacity-50"
         >

@@ -1,3 +1,5 @@
+import { arcPath, SLICE_COLORS } from "@/lib/wheel";
+
 // SIZE is just the SVG viewBox/coordinate space; the rendered size is driven
 // by the host element's responsive width (see `wheel-host` classes below), so
 // the wheel shrinks on phones to keep the "Spin" button above the fold.
@@ -6,20 +8,10 @@ const RADIUS = SIZE / 2 - 8;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
 
-const COLORS = [
-  "#FFB6C1",
-  "#B9F3DC",
-  "#C5B9FF",
-  "#FFAA77",
-  "#FFF4D6",
-  "#FFB6C1",
-  "#B9F3DC",
-  "#C5B9FF",
-];
+const SLICES = 8;
 
 export function DecorativeWheel() {
-  const n = COLORS.length;
-  const slice = 360 / n;
+  const slice = 360 / SLICES;
   return (
     <div className="wheel-host relative cursor-pointer w-48 sm:w-72 aspect-square">
       <div
@@ -42,14 +34,14 @@ export function DecorativeWheel() {
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="wheel-spin relative z-10 w-full h-full"
       >
-        {Array.from({ length: n }, (_, i) => {
+        {Array.from({ length: SLICES }, (_, i) => {
           const start = -90 + i * slice;
           const end = -90 + (i + 1) * slice;
           return (
             <path
               key={i}
               d={arcPath(CX, CY, RADIUS, start, end)}
-              fill={COLORS[i]}
+              fill={SLICE_COLORS[i % SLICE_COLORS.length]}
               stroke="var(--cocoa)"
               strokeWidth={2}
             />
@@ -66,21 +58,4 @@ export function DecorativeWheel() {
       </svg>
     </div>
   );
-}
-
-function arcPath(
-  cx: number,
-  cy: number,
-  r: number,
-  startDeg: number,
-  endDeg: number,
-): string {
-  const start = (startDeg * Math.PI) / 180;
-  const end = (endDeg * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(start);
-  const y1 = cy + r * Math.sin(start);
-  const x2 = cx + r * Math.cos(end);
-  const y2 = cy + r * Math.sin(end);
-  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
-  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
 }
