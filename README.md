@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white" alt="Tailwind 4" />
   <img src="https://img.shields.io/badge/IndexedDB-Dexie-e0218a" alt="IndexedDB via Dexie" />
   <img src="https://img.shields.io/badge/PWA-offline--first-5a0fc8?logo=pwa&logoColor=white" alt="PWA offline-first" />
-  <img src="https://img.shields.io/badge/Netlify-edge%20functions-00c7b7?logo=netlify&logoColor=white" alt="Netlify edge functions" />
+  <img src="https://img.shields.io/badge/Netlify-Functions-00c7b7?logo=netlify&logoColor=white" alt="Netlify Functions" />
   <img src="https://github.com/luluwu516/what-to-play/actions/workflows/ci.yml/badge.svg" alt="CI status" />
 </p>
 
@@ -69,7 +69,7 @@ Later I gave it a second job. I use it the most, and showing friends our family'
 - **🔒 Privacy by architecture.** No accounts, no server database. Each browser's IndexedDB is an isolated island, so one user cannot reach another's data at all, and there is no access-control layer to misconfigure.
 - **🔌 Resilient BoardGameGeek integration.** One environment-agnostic client handles BGG's XML API, including its **HTTP 202 "request queued" async pattern**, behind a serverless proxy that hides the API token and clears CORS. The client re-ranks search results because BGG sorts by popularity instead of relevance.
 - **♻️ Portable data ownership.** JSON export routes through the native **Web Share Sheet** on mobile (AirDrop, Drive, Mail) with a download fallback. Import performs an idempotent merge and skips IDs the collection already holds.
-- **🛡️ Resilience and durability.** A top-level React Error Boundary turns white-screen crashes into a recoverable message. The app requests **persistent storage** and prompts iOS users to "Add to Home Screen" to survive Safari's 7-day eviction.
+- **🛡️ Resilience and durability.** A top-level React Error Boundary turns white-screen crashes into a recoverable message, and a tab left open across a deploy reloads once instead of failing to load the new wheel code. The app requests **persistent storage** and, on the home page, prompts iOS users to "Add to Home Screen" to survive Safari's 7-day eviction.
 - **♿ Accessibility built in.** Keyboard-operable card selection, an `aria-live` announcement of the wheel result for screen readers, and semantic dialog roles.
 
 ---
@@ -85,7 +85,7 @@ Later I gave it a second job. I use it the most, and showing friends our family'
 | **Animation** | framer-motion | Physics-based wheel spin (lazy-loaded) |
 | **Routing** | react-router 7 | Client-side SPA routing |
 | **Offline** | vite-plugin-pwa (Workbox) | App-shell precache + runtime caching strategy |
-| **Backend (edge)** | Netlify Functions (v2, Web-standard `Request`/`Response`) | Stateless BGG proxy: token isolation + CORS bypass |
+| **Backend (serverless)** | Netlify Functions (v2, Web-standard `Request`/`Response`) | Stateless BGG proxy: token isolation + CORS bypass |
 | **Testing** | Vitest | Fast, Vite-native unit tests |
 
 ### System Architecture
@@ -100,7 +100,7 @@ flowchart TD
         SW -.->|"serves shell offline"| UI
     end
 
-    subgraph Edge["☁️ Netlify Edge (stateless)"]
+    subgraph Edge["☁️ Netlify Functions (stateless)"]
         FN["BGG Proxy Function<br/>/api/bgg/*"]
     end
 
@@ -118,7 +118,7 @@ flowchart TD
 
 - The **SPA** is the whole application. All game data reads and writes flow through a thin repository layer ([`src/lib/repo.ts`](src/lib/repo.ts)), so no component talks to Dexie itself. `useLiveQuery` makes the UI reactive to IndexedDB: a mutation anywhere re-renders each dependent view with no manual state plumbing.
 - The **service worker** precaches the shell so navigation works offline. BGG calls (`/api/*`) are never cached, and the Google Font is cached for offline use.
-- The **BGG proxy** is a stateless edge function. Its parsing and ranking logic lives in an **environment-agnostic core** ([`src/lib/bgg-core.ts`](src/lib/bgg-core.ts)) that both the Netlify Function (production) and a Vite dev-server middleware (local) import, so dev and prod stay byte-for-byte identical and environment drift cannot creep in.
+- The **BGG proxy** is a stateless serverless function. Its parsing and ranking logic lives in an **environment-agnostic core** ([`src/lib/bgg-core.ts`](src/lib/bgg-core.ts)) that both the Netlify Function (production) and a Vite dev-server middleware (local) import, so dev and prod stay byte-for-byte identical and environment drift cannot creep in.
 
 ---
 
@@ -126,7 +126,7 @@ flowchart TD
 
 ### Prerequisites
 
-- **Node.js ≥ 20** (Vite 8 requirement)
+- **Node.js ≥ 20** (Vite 8 requirement); **≥ 22.18** to run `npm run add-jerry`, which imports `.ts` files directly
 - A **BoardGameGeek API token**, optional. Without it the app still runs; you enter game details by hand instead of auto-filling them from BGG.
 
 ### Installation
@@ -150,6 +150,17 @@ BGG_API_TOKEN=your_token_here
 ### Deployment (Netlify)
 
 Build command, publish directory, and SPA fallback are already declared in [`netlify.toml`](netlify.toml). Connect the repo in Netlify, set `BGG_API_TOKEN` under **Site settings → Environment variables**, and deploy. The token stays server-side and never reaches the client bundle.
+
+### Maintaining Jerry's Collection
+
+Jerry's Collection is a hardcoded list in [`src/data/jerryCollection.ts`](src/data/jerryCollection.ts). A script fills in each game from BGG, so nobody types the data by hand:
+
+```bash
+npm run add-jerry -- <BGG URL or id> [more…] [--dry-run]   # add games
+npm run add-jerry -- --check-images [--dry-run]            # repair covers BGG has replaced
+```
+
+It needs `BGG_API_TOKEN` in `.env.local`. It skips games already on the list and inputs it can't use, and still adds the rest. It only edits the file, so you review the diff and commit yourself. Keep one game per `  { id: …` line: the script edits the file as text and stops if that layout changes.
 
 ---
 
@@ -181,10 +192,10 @@ Build command, publish directory, and SPA fallback are already declared in [`net
 
 ## Testing & Code Quality
 
-The project treats the **pure, high-risk logic** as the test surface, the code most likely to regress and cheapest to cover: probability-slice expansion, the "new game" time-window rules, BGG relevance ranking, and import-file validation and merging.
+The project treats the **pure, high-risk logic** as the test surface, the code most likely to regress and cheapest to cover: probability-slice expansion and spin landing, player/time filters, the "new game" time-window rules, BGG parsing and relevance ranking, the proxy's same-origin check, game-form validation, and import-file validation and merging.
 
 ```bash
-npm test          # Vitest unit suite (21 tests)
+npm test          # Vitest unit suite (48 tests)
 npm run lint      # ESLint (flat config)
 npm run build     # Strict tsc type-check + production build
 ```
@@ -193,7 +204,7 @@ npm run build     # Strict tsc type-check + production build
 |---|---|---|
 | **Type safety** | TypeScript (strict, `noUnusedLocals`, `verbatimModuleSyntax`) | No `any`-drift; compile-time correctness |
 | **Static analysis** | ESLint + `react-hooks` rules | Hook correctness, dead code |
-| **Unit tests** | Vitest | Deterministic core logic (weights, wheel, ranking, import) |
+| **Unit tests** | Vitest | Deterministic core logic (wheel, filters, BGG parsing, guard, validation, import) |
 
 A [GitHub Actions workflow](.github/workflows/ci.yml) runs these three commands on every push and pull request to `main`, so the same quality gate guards the branch.
 
@@ -208,16 +219,23 @@ src/
     repo.ts        # Repository layer, the only path to IndexedDB
     types.ts       # Canonical Game record + derived shape
     weight.ts      # "New" badge + default-weight rules
-    wheel.ts       # Pure weight → slice expansion (unit-tested)
+    wheel.ts       # Pure weight → slice expansion + spin target (unit-tested)
+    filter.ts      # Player-count / play-time filters
+    game-fields.ts # Shared add/edit form validation
     bgg-core.ts    # Env-free BGG fetch + parse + rank (shared: fn AND dev)
     bgg-client.ts  # Browser adapter → /api/bgg/*
     storage.ts     # Persistent-storage request (eviction resistance)
-  components/      # Wheel, GameCard, BGGSearchBox, ErrorBoundary, InstallHint…
-  pages/           # Home · Collection · CollectionAdd · Play
+  data/
+    jerryCollection.ts  # Jerry's Collection (hardcoded, read-only)
+  components/      # Wheel, GameCard, Modal, BGGSearchBox, ErrorBoundary, InstallHint…
+  pages/           # Home · Collection · CollectionAdd · JerryCollection · Play
   App.tsx          # Routes (Play lazy-loaded to split framer-motion)
 netlify/
   functions/       # bgg-search.ts, bgg-thing.ts  (Web-standard handlers)
   shared/guard.ts  # Same-origin check for the public proxy
+scripts/
+  add-jerry-game.mjs  # npm run add-jerry: add games / repair covers
+  dump-from-v1.mjs    # One-off migration from the v1 SQLite build
 vite.config.ts     # PWA config + BGG proxy mounted as dev middleware
 ```
 

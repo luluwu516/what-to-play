@@ -20,6 +20,10 @@ dist-ssr
 # Netlify
 .netlify/
 
+# Personal notes and scratch screenshots (the README demo image stays tracked)
+/boardgame-social-platform-architecture.md
+/img/Screenshot*
+
 # One-off migration output (regenerate via scripts/dump-from-v1.mjs)
 seed-from-v1.json
 
