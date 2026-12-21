@@ -121,21 +121,37 @@ export function parseImport(blob: unknown): GameRecord[] {
       throw new Error(`games[${i}] is not an object`);
     }
     const row = g as Record<string, unknown>;
-    if (typeof row.id !== "number" || typeof row.title !== "string") {
+    const title = typeof row.title === "string" ? row.title.trim() : "";
+    if (typeof row.id !== "number" || !Number.isFinite(row.id) || !title) {
       throw new Error(`games[${i}] missing id or title`);
     }
+    // Backups may be hand-edited, from another tool, or from before BGG's
+    // "0 = unknown" was handled. Keep what the app can use and turn anything
+    // else into null (unknown) rather than refusing the whole file: a stray
+    // string here would otherwise crash the collection page on every load.
+    const whole = (v: unknown) =>
+      typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null;
+    let min_players = whole(row.min_players);
+    let max_players = whole(row.max_players);
+    if (min_players != null && max_players != null && min_players > max_players) {
+      min_players = max_players = null;
+    }
+    const weight =
+      typeof row.weight === "number" && row.weight >= 1 && row.weight <= 5
+        ? row.weight
+        : null;
     return {
       id: row.id,
-      title: row.title,
-      image_url: (row.image_url as string | null | undefined) ?? null,
-      min_players: (row.min_players as number | null | undefined) ?? null,
-      max_players: (row.max_players as number | null | undefined) ?? null,
-      playing_time: (row.playing_time as number | null | undefined) ?? null,
-      weight: (row.weight as number | null | undefined) ?? null,
-      status: (row.status as "normal" | "want_to_play" | undefined) ?? "normal",
-      new_dismissed: typeof row.new_dismissed === "number" ? row.new_dismissed : 0,
+      title,
+      image_url: typeof row.image_url === "string" && row.image_url ? row.image_url : null,
+      min_players,
+      max_players,
+      playing_time: whole(row.playing_time),
+      weight,
+      status: row.status === "want_to_play" ? "want_to_play" : "normal",
+      new_dismissed: row.new_dismissed === 1 ? 1 : 0,
       created_at:
-        typeof row.created_at === "string"
+        typeof row.created_at === "string" && !Number.isNaN(Date.parse(row.created_at))
           ? row.created_at
           : new Date().toISOString(),
     };

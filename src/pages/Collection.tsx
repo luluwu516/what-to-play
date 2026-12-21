@@ -12,7 +12,9 @@ export function Collection() {
   async function handleExport() {
     const blob = await exportAll();
     const json = JSON.stringify(blob, null, 2);
-    const stamp = new Date().toISOString().slice(0, 10);
+    // Local date (sv locale formats as YYYY-MM-DD); toISOString would give
+    // UTC and name a morning backup in Taiwan after the previous day.
+    const stamp = new Date().toLocaleDateString("sv");
     const filename = `what-to-play-${stamp}.json`;
     const count = `${blob.games.length} game${blob.games.length === 1 ? "" : "s"}`;
 
@@ -94,11 +96,18 @@ export function Collection() {
         </div>
       }
       status={
-        status && (
-          <p className="mb-4 text-sm text-cocoa/70 bg-cream/60 border-2 border-cocoa/30 rounded-xl px-3 py-2">
-            {status}
-          </p>
-        )
+        // Always rendered (hidden while empty) so screen readers already know
+        // the live region when a message appears, and announce it.
+        <p
+          className={
+            status
+              ? "mb-4 text-sm text-cocoa/70 bg-cream/60 border-2 border-cocoa/30 rounded-xl px-3 py-2"
+              : "sr-only"
+          }
+          role="status"
+        >
+          {status}
+        </p>
       }
       emptyState={
         <div className="text-center text-cocoa/60 py-16">
