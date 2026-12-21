@@ -46,13 +46,22 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest}"],
           // Offline SPA navigations fall back to the cached index.html, except
-          // BGG proxy calls, which must always hit the network.
+          // BGG proxy calls. Those aren't precached either, so they always hit
+          // the network.
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [/^\/api\//],
+          // The Fredoka font comes from Google; keep a copy so it still
+          // renders offline.
           runtimeCaching: [
             {
-              urlPattern: /^\/api\/bgg\//,
-              handler: "NetworkOnly",
+              urlPattern: ({ url }) =>
+                url.origin === "https://fonts.googleapis.com" ||
+                url.origin === "https://fonts.gstatic.com",
+              handler: "CacheFirst",
+              options: {
+                cacheName: "google-fonts",
+                cacheableResponse: { statuses: [0, 200] },
+              },
             },
           ],
         },

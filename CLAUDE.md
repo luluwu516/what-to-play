@@ -51,6 +51,7 @@ npm run add-jerry -- <BGG URL or id> [more…] [--dry-run]
 
 - **CI must use `npm install`, not `npm ci`.** The lock file is generated on macOS and is missing Linux-only optional peers of `@tailwindcss/oxide`, so `npm ci` fails on the runner.
 - **`BGG_API_TOKEN`** goes in `.env.local` (gitignored) and in Netlify's environment variables. Never expose it to client code: no `VITE_` prefix, no imports from `src/` components.
-- The service worker forces `/api/bgg/*` to `NetworkOnly`. Everything else is precached, so offline behaviour matters when changing assets or routes.
+- The service worker precaches the app shell and caches the Google Fonts it loads. `/api/*` is neither precached nor served `index.html` offline, so BGG calls always hit the network. Offline behaviour matters when changing assets or routes.
+- A lazy chunk from an old deploy fails to load after a new one ships; `main.tsx` reloads once on `vite:preloadError`.
 - The Dexie database is named `wellwheel` (the v1 name). Renaming it would orphan every user's existing data. Schema changes need a new `this.version(n)` in [src/lib/db.ts](src/lib/db.ts).
 - Accessibility is a project requirement: keyboard-operable controls, `aria-live` for the wheel result and semantic dialog roles. Keep them when changing UI.

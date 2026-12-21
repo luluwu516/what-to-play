@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { listGames } from "@/lib/repo";
 import { GameCover } from "@/components/GameCover";
 import { DecorativeWheel } from "@/components/DecorativeWheel";
+import { InstallHint } from "@/components/InstallHint";
 
 export function Home() {
   const recent = useLiveQuery(async () => (await listGames()).slice(0, 5), []);
@@ -65,6 +66,7 @@ export function Home() {
           </div>
         </section>
       )}
+      <InstallHint />
     </main>
   );
 }

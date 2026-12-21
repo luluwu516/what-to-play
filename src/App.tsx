@@ -4,7 +4,6 @@ import { Home } from "./pages/Home";
 import { Collection } from "./pages/Collection";
 import { CollectionAdd } from "./pages/CollectionAdd";
 import { JerryCollection } from "./pages/JerryCollection";
-import { InstallHint } from "./components/InstallHint";
 
 // The wheel pulls in framer-motion (the heaviest dependency) and is only used
 // on /play — split it into its own chunk so Home/Collection don't pay for it.
@@ -34,7 +33,6 @@ export function App() {
         />
         <Route path="*" element={<Home />} />
       </Routes>
-      <InstallHint />
     </BrowserRouter>
   );
 }

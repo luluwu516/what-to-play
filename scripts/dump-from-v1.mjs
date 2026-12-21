@@ -6,7 +6,7 @@
 //
 // Reads via the sqlite3 CLI (no node dependency on better-sqlite3 here).
 
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
 const dbPath = process.argv[2];
@@ -20,10 +20,9 @@ if (!existsSync(dbPath)) {
 }
 
 // sqlite3 -json gives clean JSON output.
-const raw = execSync(
-  `sqlite3 -json ${JSON.stringify(dbPath)} "SELECT * FROM games"`,
-  { encoding: "utf8" },
-);
+const raw = execFileSync("sqlite3", ["-json", dbPath, "SELECT * FROM games"], {
+  encoding: "utf8",
+});
 const rows = raw.trim() ? JSON.parse(raw) : [];
 
 const blob = {

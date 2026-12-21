@@ -117,7 +117,7 @@ flowchart TD
 **How the modules collaborate**
 
 - The **SPA** is the whole application. All game data reads and writes flow through a thin repository layer ([`src/lib/repo.ts`](src/lib/repo.ts)), so no component talks to Dexie itself. `useLiveQuery` makes the UI reactive to IndexedDB: a mutation anywhere re-renders each dependent view with no manual state plumbing.
-- The **service worker** precaches the shell so navigation works offline. Only `/api/bgg/*` is forced `NetworkOnly`.
+- The **service worker** precaches the shell so navigation works offline. BGG calls (`/api/*`) are never cached, and the Google Font is cached for offline use.
 - The **BGG proxy** is a stateless edge function. Its parsing and ranking logic lives in an **environment-agnostic core** ([`src/lib/bgg-core.ts`](src/lib/bgg-core.ts)) that both the Netlify Function (production) and a Vite dev-server middleware (local) import, so dev and prod stay byte-for-byte identical and environment drift cannot creep in.
 
 ---
