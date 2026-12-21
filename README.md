@@ -93,7 +93,7 @@ Later I gave it a second job. I use it the most, and showing friends our family'
 ```mermaid
 flowchart TD
     subgraph Browser["🌐 Client (per-user, isolated)"]
-        UI["React 19 SPA<br/>Home · Collection · Play"]
+        UI["React 19 SPA<br/>Home · Collection · Jerry · Play"]
         SW["Service Worker<br/>(app-shell precache)"]
         IDB[("IndexedDB<br/>via Dexie")]
         UI <-->|"reactive useLiveQuery"| IDB

@@ -26,6 +26,10 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, test and bu
   The browser only calls `/api/bgg/*` through [src/lib/bgg-client.ts](src/lib/bgg-client.ts).
 - BGG writes `0` for unknown players, time or weight. The parser turns those into `null`, never `0`.
 - **Wheel:** [src/lib/wheel.ts](src/lib/wheel.ts) expands weights into slices as a pure function. The winner is drawn first, and the spin is then computed to land on it. Never derive the winner from the final rotation.
+- **Shared modules: reuse them, don't re-implement.**
+  - Dialogs use [src/components/Modal.tsx](src/components/Modal.tsx) (native `<dialog>`).
+  - Add and edit forms validate through [src/lib/game-fields.ts](src/lib/game-fields.ts). Imported files are cleaned in `parseImport` in [src/lib/repo.ts](src/lib/repo.ts).
+  - Player and time filters live in [src/lib/filter.ts](src/lib/filter.ts), shared by the wheel and the collection pages.
 - **Routes** are in [src/App.tsx](src/App.tsx). `/play` is lazy-loaded so that framer-motion stays out of the other pages' bundles.
 - Imports can use the `@/` alias for `src/`.
 
