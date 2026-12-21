@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { GameCover } from "./GameCover";
+import { Modal } from "./Modal";
 import { StatusBadge } from "./StatusBadge";
 import { deleteGame, updateGame } from "@/lib/repo";
+import { parseGameFields } from "@/lib/game-fields";
 import type { Game } from "@/lib/types";
 
 // Mutations call the repo directly; the parent's useLiveQuery picks up the
@@ -18,17 +20,36 @@ export function GameCard({
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function dismissNew() {
     setBusy(true);
-    await updateGame(game.id, { new_dismissed: true });
-    setBusy(false);
+    setError(null);
+    try {
+      await updateGame(game.id, { new_dismissed: true });
+    } catch (e) {
+      setError(`Couldn't update: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function confirmDelete() {
     setBusy(true);
-    await deleteGame(game.id);
-    // No need to reset busy/confirming: deleting the row unmounts this card.
+    setError(null);
+    try {
+      await deleteGame(game.id);
+      // Success unmounts this card (the live query drops the row).
+    } catch (e) {
+      setError(`Couldn't delete: ${(e as Error).message}`);
+      setBusy(false);
+    }
+  }
+
+  function closeDelete() {
+    if (busy) return;
+    setConfirmingDelete(false);
+    setError(null);
   }
 
   return (
@@ -50,14 +71,19 @@ export function GameCard({
           <span>⏱ {game.playing_time ?? "?"}m</span>
           {game.weight != null && <span>🧠 {game.weight.toFixed(1)}</span>}
         </div>
+        {error && !confirmingDelete && (
+          <p className="text-xs text-berry font-bold" role="alert">
+            {error}
+          </p>
+        )}
         {!readOnly && (
           <div className="flex gap-1 mt-auto flex-wrap">
             <button
               type="button"
-              onClick={() => setEditing((v) => !v)}
+              onClick={() => setEditing(true)}
               className="text-xs btn-sticker active:btn-sticker-active px-3 py-1 bg-mint"
             >
-              {editing ? "Close" : "Edit"}
+              Edit
             </button>
             <button
               type="button"
@@ -71,107 +97,132 @@ export function GameCard({
         )}
       </div>
 
-      {/* Edit happens in an overlay so the collection grid never reflows /
-          jumps when a card expands. Bottom-sheet on mobile, centered on
-          desktop — full width either way, so the form has room. */}
+      {/* Overlays so the collection grid never reflows when a card opens. */}
       {editing && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-cocoa/40 sm:p-4"
-          onClick={() => setEditing(false)}
+        <Modal
+          label={`Edit ${game.title}`}
+          onClose={() => setEditing(false)}
+          className="sm:max-w-md p-4"
         >
-          <div
-            className="card-sticker w-full sm:max-w-md max-h-[90vh] overflow-auto p-4 rounded-b-none sm:rounded-3xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="font-bold leading-tight line-clamp-1">
-                Edit “{game.title}”
-              </h3>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setEditing(false)}
-                className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-cocoa/60 hover:bg-cocoa/10 active:bg-cocoa/20"
-              >
-                ✕
-              </button>
-            </div>
-            <EditForm game={game} onSaved={() => setEditing(false)} />
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h3 className="font-bold leading-tight line-clamp-1">
+              Edit “{game.title}”
+            </h3>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setEditing(false)}
+              className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-cocoa/60 hover:bg-cocoa/10 active:bg-cocoa/20"
+            >
+              ✕
+            </button>
           </div>
-        </div>
+          <EditForm game={game} onSaved={() => setEditing(false)} />
+        </Modal>
       )}
 
-      {/* Delete confirmation — same overlay pattern as Edit, replacing the
-          native confirm() so it's styled and consistent inside an installed PWA. */}
+      {/* Styled confirm instead of the native confirm(), which looks out of
+          place inside an installed PWA. */}
       {confirmingDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Delete ${game.title}`}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-cocoa/40 sm:p-4"
-          onClick={() => !busy && setConfirmingDelete(false)}
+        <Modal
+          label={`Delete ${game.title}`}
+          onClose={closeDelete}
+          className="sm:max-w-sm p-5 flex flex-col gap-4"
         >
-          <div
-            className="card-sticker w-full sm:max-w-sm p-5 rounded-b-none sm:rounded-3xl flex flex-col gap-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="font-bold text-lg leading-tight">
-              Delete “{game.title}”?
-            </h3>
-            <p className="text-sm text-cocoa/70">
-              This removes it from your collection. You can’t undo this.
+          <h3 className="font-bold text-lg leading-tight">
+            Delete “{game.title}”?
+          </h3>
+          <p className="text-sm text-cocoa/70">
+            This removes it from your collection. You can’t undo this.
+          </p>
+          {error && (
+            <p className="text-sm text-berry font-bold" role="alert">
+              {error}
             </p>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                disabled={busy}
-                className="btn-sticker active:btn-sticker-active bg-white px-4 py-2 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={busy}
-                className="btn-sticker active:btn-sticker-active bg-berry px-4 py-2 disabled:opacity-50"
-              >
-                {busy ? "Deleting…" : "Delete"}
-              </button>
-            </div>
+          )}
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={closeDelete}
+              disabled={busy}
+              className="btn-sticker active:btn-sticker-active bg-white px-4 py-2 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmDelete}
+              disabled={busy}
+              className="btn-sticker active:btn-sticker-active bg-berry px-4 py-2 disabled:opacity-50"
+            >
+              {busy ? "Deleting…" : "Delete"}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
 }
 
 function EditForm({ game, onSaved }: { game: Game; onSaved: () => void }) {
+  // Strings, like the add form: a blank field means "unknown" and stays null
+  // instead of turning into a made-up number on save.
+  const text = (n: number | null) => (n == null ? "" : String(n));
   const [title, setTitle] = useState(game.title);
   const [imageUrl, setImageUrl] = useState(game.image_url ?? "");
-  const [minP, setMinP] = useState(game.min_players ?? 1);
-  const [maxP, setMaxP] = useState(game.max_players ?? 4);
-  const [time, setTime] = useState(game.playing_time ?? 30);
-  const [weight, setWeight] = useState(
-    game.weight != null ? String(game.weight) : "",
-  );
+  const [minPlayers, setMinPlayers] = useState(text(game.min_players));
+  const [maxPlayers, setMaxPlayers] = useState(text(game.max_players));
+  const [playingTime, setPlayingTime] = useState(text(game.playing_time));
+  const [weight, setWeight] = useState(text(game.weight));
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function save() {
+    if (!title.trim()) {
+      setError("Title is required");
+      return;
+    }
+    const parsed = parseGameFields({ minPlayers, maxPlayers, playingTime, weight });
+    if ("error" in parsed) {
+      setError(parsed.error);
+      return;
+    }
     setSaving(true);
-    await updateGame(game.id, {
-      title,
-      image_url: imageUrl.trim() || null,
-      min_players: Number(minP),
-      max_players: Number(maxP),
-      playing_time: Number(time),
-      weight: weight.trim() === "" ? null : Number(weight),
-    });
-    setSaving(false);
-    onSaved();
+    setError(null);
+    try {
+      await updateGame(game.id, {
+        title: title.trim(),
+        image_url: imageUrl.trim() || null,
+        ...parsed.values,
+      });
+      onSaved();
+    } catch (e) {
+      setError(`Couldn't save: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
   }
 
   const inputClass = "rounded-lg border-2 border-cocoa/40 px-2 py-2 bg-white";
+  const numberField = (
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    extra: { step?: number; max?: number } = {},
+  ) => (
+    <label className="flex flex-col gap-1">
+      <span className="font-bold">{label}</span>
+      <input
+        type="number"
+        min={1}
+        {...extra}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+        autoComplete="off"
+      />
+    </label>
+  );
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -195,53 +246,16 @@ function EditForm({ game, onSaved }: { game: Game; onSaved: () => void }) {
         />
       </label>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="font-bold">Min</span>
-          <input
-            type="number"
-            min={1}
-            value={minP}
-            onChange={(e) => setMinP(Number(e.target.value))}
-            className={inputClass}
-            autoComplete="off"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-bold">Max</span>
-          <input
-            type="number"
-            min={1}
-            value={maxP}
-            onChange={(e) => setMaxP(Number(e.target.value))}
-            className={inputClass}
-            autoComplete="off"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-bold">Time (m)</span>
-          <input
-            type="number"
-            min={1}
-            value={time}
-            onChange={(e) => setTime(Number(e.target.value))}
-            className={inputClass}
-            autoComplete="off"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-bold">Weight</span>
-          <input
-            type="number"
-            step={0.1}
-            min={1}
-            max={5}
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            className={inputClass}
-            autoComplete="off"
-          />
-        </label>
+        {numberField("Min", minPlayers, setMinPlayers)}
+        {numberField("Max", maxPlayers, setMaxPlayers)}
+        {numberField("Time (m)", playingTime, setPlayingTime)}
+        {numberField("Weight", weight, setWeight, { step: 0.1, max: 5 })}
       </div>
+      {error && (
+        <p className="text-berry font-bold" role="alert">
+          {error}
+        </p>
+      )}
       <button
         type="button"
         onClick={save}

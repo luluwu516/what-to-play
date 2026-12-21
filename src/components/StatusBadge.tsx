@@ -20,9 +20,13 @@ export function StatusBadge({
           }}
           aria-label="Dismiss new tag"
           title="Not actually a new game"
-          className="ml-0.5 w-4 h-4 rounded-full bg-white/70 hover:bg-white text-cocoa flex items-center justify-center leading-none"
+          // Looks 16px but the tappable area is 24px (padding + negative
+          // margin), the minimum comfortable target on a phone.
+          className="ml-0.5 -m-1 p-1 rounded-full text-cocoa flex items-center justify-center leading-none group"
         >
-          ×
+          <span className="w-4 h-4 rounded-full bg-white/70 group-hover:bg-white flex items-center justify-center">
+            ×
+          </span>
         </button>
       )}
     </span>

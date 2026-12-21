@@ -67,28 +67,13 @@ export type PatchInput = Partial<
   new_dismissed?: boolean;
 };
 
-export async function updateGame(id: number, patch: PatchInput): Promise<Game> {
-  const update: Partial<GameRecord> = {};
-  for (const key of [
-    "title",
-    "image_url",
-    "min_players",
-    "max_players",
-    "playing_time",
-    "weight",
-  ] as const) {
-    if (key in patch) {
-      // Cast: patch's value matches GameRecord[key] for these keys.
-      (update as Record<string, unknown>)[key] = patch[key];
-    }
-  }
-  if (typeof patch.new_dismissed === "boolean") {
-    update.new_dismissed = patch.new_dismissed ? 1 : 0;
-  }
-  await db.games.update(id, update);
-  const row = await db.games.get(id);
-  if (!row) throw new Error("not found");
-  return decorate(row);
+export async function updateGame(id: number, patch: PatchInput): Promise<void> {
+  const { new_dismissed, ...fields } = patch;
+  const changed = await db.games.update(id, {
+    ...fields,
+    ...(new_dismissed !== undefined && { new_dismissed: new_dismissed ? 1 : 0 }),
+  });
+  if (!changed) throw new Error("not found");
 }
 
 export async function deleteGame(id: number): Promise<void> {
